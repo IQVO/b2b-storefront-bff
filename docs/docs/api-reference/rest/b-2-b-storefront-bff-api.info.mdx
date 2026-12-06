@@ -1,0 +1,47 @@
+---
+id: b-2-b-storefront-bff-api
+title: "B2B Storefront BFF API"
+description: "The edge of the business storefront (/api/b2b-storefront): the second storefront client of the ecosystem, for business buyers. A backend-for-frontend that composes the storefront contexts (product-discovery, shopping-cart, checkout, customer-ordering, pricing) and the network's delivery-promise quote. It has no domain model, no database and no Kafka. Each route is a thin composition over an upstream REST API; upstream answers, including their RFC 9457 problem details, are relayed unchanged. Every POST and PATCH requires the page's Idempotency-Key (a fresh one per user submit, reused on retry), except the safe batch estimate POST /delivery-estimates, which stores nothing and ignores a key if sent (so does POST /bulk-quotes); the BFF stores nothing and forwards to each upstream command a key minted from (route, subject, page key), so the provider replays a retry (relayed with Idempotency-Replayed: true) and answers 409 idempotency-key-reused when the same key carries a different request, which the BFF relays unchanged. Lists answer {items, nextCursor} and take limit and cursor. Cart, shopper and last checkout ids live in the b2b_state cookie: state, NOT authentication, and there is no authentication anywhere. Saved addresses pass through without being stored or logged, request and response bodies are never logged, and only PSP payment-method tokens are accepted, never card data. Every route has a time budget (2 s queries, 5 s commands, 15 s checkout confirm); an expired budget answers 504 and is never retried. Beyond the shopper routes it adds the business buyer's quick order (POST /quick-orders, a list of lines into the cart in one submit) and bulk quote (POST /bulk-quotes, delivery estimates and charges for a whole basket)."
+sidebar_label: Introduction
+sidebar_position: 0
+hide_title: true
+custom_edit_url: null
+---
+
+import ApiLogo from "@theme/ApiLogo";
+import Heading from "@theme/Heading";
+import SchemaTabs from "@theme/SchemaTabs";
+import TabItem from "@theme/TabItem";
+import Export from "@theme/ApiExplorer/Export";
+
+<span
+  className={"theme-doc-version-badge badge badge--secondary"}
+  children={"Version: 0.1.0"}
+>
+</span>
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"B2B Storefront BFF API"}
+>
+</Heading>
+
+
+
+The edge of the business storefront (/api/b2b-storefront): the second storefront client of the ecosystem, for business buyers. A backend-for-frontend that composes the storefront contexts (product-discovery, shopping-cart, checkout, customer-ordering, pricing) and the network's delivery-promise quote. It has no domain model, no database and no Kafka. Each route is a thin composition over an upstream REST API; upstream answers, including their RFC 9457 problem details, are relayed unchanged. Every POST and PATCH requires the page's Idempotency-Key (a fresh one per user submit, reused on retry), except the safe batch estimate POST /delivery-estimates, which stores nothing and ignores a key if sent (so does POST /bulk-quotes); the BFF stores nothing and forwards to each upstream command a key minted from (route, subject, page key), so the provider replays a retry (relayed with Idempotency-Replayed: true) and answers 409 idempotency-key-reused when the same key carries a different request, which the BFF relays unchanged. Lists answer \{items, nextCursor\} and take limit and cursor. Cart, shopper and last checkout ids live in the b2b_state cookie: state, NOT authentication, and there is no authentication anywhere. Saved addresses pass through without being stored or logged, request and response bodies are never logged, and only PSP payment-method tokens are accepted, never card data. Every route has a time budget (2 s queries, 5 s commands, 15 s checkout confirm); an expired budget answers 504 and is never retried. Beyond the shopper routes it adds the business buyer's quick order (POST /quick-orders, a list of lines into the cart in one submit) and bulk quote (POST /bulk-quotes, delivery estimates and charges for a whole basket).
+
+<div
+  style={{"display":"flex","flexDirection":"column","marginBottom":"var(--ifm-paragraph-margin-bottom)"}}
+>
+  <h3
+    style={{"marginBottom":"0.25rem"}}
+  >
+    Contact
+  </h3><span>
+    b2b-storefront-bff maintainers: 
+  </span><span>
+    URL: [https://github.com/IQVO/b2b-storefront-bff](https://github.com/IQVO/b2b-storefront-bff)
+  </span>
+</div>
+      

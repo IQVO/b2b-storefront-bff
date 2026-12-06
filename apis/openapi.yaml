@@ -1,0 +1,1063 @@
+openapi: 3.0.3
+info:
+  title: B2B Storefront BFF API
+  version: 0.1.0
+  contact:
+    name: b2b-storefront-bff maintainers
+    url: https://github.com/IQVO/b2b-storefront-bff
+  description: >-
+    The edge of the business storefront (/api/b2b-storefront): the second storefront
+    client of the ecosystem, for business buyers. A backend-for-frontend that
+    composes the storefront contexts (product-discovery, shopping-cart,
+    checkout, customer-ordering, pricing) and the network's delivery-promise
+    quote. It has no domain model, no database and no Kafka. Each route is a
+    thin composition over an upstream REST API; upstream answers, including
+    their RFC 9457 problem details, are relayed unchanged. Every POST and PATCH
+    requires the page's Idempotency-Key (a fresh one per user submit, reused on
+    retry), except the safe batch estimate POST /delivery-estimates, which
+    stores nothing and ignores a key if sent (so does POST /bulk-quotes); the BFF stores nothing and forwards to each upstream command a key
+    minted from (route, subject, page key), so the provider replays a retry
+    (relayed with Idempotency-Replayed: true) and answers 409
+    idempotency-key-reused when the same key carries a different request, which
+    the BFF relays unchanged. Lists answer {items, nextCursor} and take limit
+    and cursor. Cart, shopper and
+    last checkout ids live in the b2b_state cookie: state, NOT authentication,
+    and there is no authentication anywhere. Saved addresses pass through
+    without being stored or logged, request and response bodies are never
+    logged, and only PSP payment-method tokens are accepted, never card data.
+    Every route has a time budget (2 s queries, 5 s commands, 15 s checkout
+    confirm); an expired budget answers 504 and is never retried. Beyond the
+    shopper routes it adds the business buyer's quick order (POST /quick-orders,
+    a list of lines into the cart in one submit) and bulk quote (POST
+    /bulk-quotes, delivery estimates and charges for a whole basket).
+servers:
+  - url: /api/b2b-storefront
+tags:
+  - name: Catalog
+    description: Product search, category tree, product page and delivery dates (product-discovery, delivery-promise, pricing).
+  - name: Carts
+    description: Cart lines, destination and delivery selection (shopping-cart).
+  - name: Checkout
+    description: The purchase saga (checkout).
+  - name: Orders
+    description: Order history, tracking and cancellation (customer-ordering, joined with checkout totals).
+  - name: Account
+    description: Shopper registration, e-mail lookup and saved addresses (customer-ordering).
+  - name: Business
+    description: The business buyer's quick order and bulk delivery quote (shopping-cart, delivery-promise, pricing).
+paths:
+  /products:
+    get:
+      tags: [Catalog]
+      operationId: searchProducts
+      summary: Search products
+      description: Relays product-discovery GET /products with the search filters q, categoryId, inStock, priceMin, priceMax, sort and the page parameters limit and cursor. An undeclared parameter answers 400 unknown-query-parameter; the answer is the provider's page {items, facets, categorySuggestions, nextCursor}.
+      parameters:
+        - {name: q, in: query, required: false, schema: {type: string}}
+        - {name: categoryId, in: query, required: false, schema: {type: string}}
+        - {name: inStock, in: query, required: false, schema: {type: boolean}}
+        - {name: priceMin, in: query, required: false, schema: {type: integer, format: int64, minimum: 0}}
+        - {name: priceMax, in: query, required: false, schema: {type: integer, format: int64, minimum: 0}}
+        - {name: sort, in: query, required: false, schema: {type: string, enum: [relevance, price-asc, price-desc, title]}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of products, with the provider's facets and category suggestions.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /categories:
+    get:
+      tags: [Catalog]
+      operationId: listCategories
+      summary: Get the category tree for department navigation
+      description: >-
+        Relays product-discovery GET /categories unchanged: the category tree
+        with purchasable counts, shaped {version, categories: [{categoryId,
+        parentId (null on a root), name, path, purchasableCount}]}. It takes
+        no parameters; anything in the query string is dropped. The page uses
+        it to show department names for the categoryId filter of GET /products.
+        The tree is one bounded navigation document, not a resource collection.
+      x-pagination-exempt: view
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /products/{id}:
+    get:
+      tags: [Catalog]
+      operationId: getProduct
+      summary: Get one product view
+      description: Relays product-discovery GET /products/{catalogItemId}, the full ProductView for the product page.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /products/{id}/delivery-date-quotes:
+    post:
+      tags: [Catalog]
+      operationId: quoteProductDeliveryDates
+      summary: Delivery dates and charges for one unit of a product
+      description: >-
+        Called by the browser after the product page rendered. Quotes one line
+        (quantity 1) with delivery-promise POST /delivery-quotes for the
+        postal prefix and joins the per-tier delivery charge from the current
+        pricing charge schedule. A missing charge schedule only leaves the
+        charge out. On a timeout the page keeps its enter-a-postal-code text.
+        Each tier carries the quoted window's destination timeZone when
+        delivery-promise sent one.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeliveryDatesRequest'}
+      responses:
+        '200':
+          description: One entry per quoted tier, plus the tiers the network cannot serve.
+          headers: {Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeliveryDates'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /delivery-estimates:
+    post:
+      tags: [Catalog]
+      operationId: estimateDeliveries
+      summary: Advisory delivery estimates for the items of a listing page
+      description: >-
+        Called by the browser for a product listing (search results): one call
+        for up to 50 items, each catalogItemId once, each with a quantity of 1
+        to 999. Relays delivery-promise POST /delivery-estimates for the postal
+        prefix and returns its answer unchanged: one estimate per item in
+        request order, with the best option per classic tier (SAME_DAY,
+        NEXT_DAY, TWO_DAY, STANDARD) or the constraint that blocks the tier.
+        The BFF never requests the CONSOLIDATED tier here (the request has no
+        tiers field). An estimate is ADVISORY: it is not an offer, carries no
+        offer id, cannot back a promise and reserves no capacity; the quote of
+        the product page or of checkout is what the shopper promises against.
+        The estimate window is {start, end, timeZone}, which a quote calls
+        {earliest, latest, timeZone}. It is a safe POST: nothing is stored
+        here or upstream, so no Idempotency-Key is required and one that is
+        sent is ignored (delivery-promise ADR 0019, BFF ADR 0007). An invalid
+        request answers 422 validation-failed before any upstream call; an
+        upstream problem is relayed unchanged.
+      parameters:
+        - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeliveryEstimatesRequest'}
+      responses:
+        '200':
+          description: One advisory estimate per requested item, in request order. Nothing was stored and no capacity is reserved; the options can change before the shopper quotes.
+          headers: {Idempotency-Replayed: {$ref: '#/components/headers/NeverReplayed'}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DeliveryEstimates'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409':
+          description: Never answered by this operation (a key is ignored, so it is never idempotency-key-reused); declared because the fleet REST lint requires a 409 on every POST.
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts:
+    post:
+      tags: [Carts]
+      operationId: createCart
+      summary: Create a cart
+      description: Relays shopping-cart POST /carts and stores the new cart id in the b2b_state cookie. An empty body adopts the cookie's shopper.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '201':
+          description: The created cart; sets the b2b_state cookie.
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SetCookie'}
+            Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Passthrough'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+    get:
+      tags: [Carts]
+      operationId: listCarts
+      summary: List carts of a shopper
+      description: Relays shopping-cart GET /carts with shopperId, state, limit and cursor. The shopper defaults to the cookie's. An undeclared parameter answers 400 unknown-query-parameter.
+      parameters:
+        - {name: shopperId, in: query, required: false, schema: {type: string}}
+        - {name: state, in: query, required: false, schema: {type: string}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of the shopper's carts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CartPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}:
+    get:
+      tags: [Carts]
+      operationId: getCart
+      summary: Get a cart
+      description: Relays shopping-cart GET /carts/{cartId} with its quote, selections and estimate.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}/lines:
+    post:
+      tags: [Carts]
+      operationId: addCartLine
+      summary: Add a line to the cart
+      description: Relays shopping-cart POST /carts/{cartId}/lines with a minted Idempotency-Key.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}/lines/{item}:
+    patch:
+      tags: [Carts]
+      operationId: setCartLineQuantity
+      summary: Change the quantity of a cart line
+      description: Relays shopping-cart PUT /carts/{cartId}/lines/{catalogItemId} (replace the line quantity). A PATCH, so it requires an Idempotency-Key.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Item'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [Carts]
+      operationId: removeCartLine
+      summary: Remove a cart line
+      description: Relays shopping-cart DELETE /carts/{cartId}/lines/{catalogItemId}. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Item'
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}/destination:
+    put:
+      tags: [Carts]
+      operationId: setCartDestination
+      summary: Set the destination postal prefix
+      description: Relays shopping-cart PUT /carts/{cartId}/destination. Clears the current delivery quote. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}/delivery-quotes:
+    post:
+      tags: [Carts]
+      operationId: quoteCartDelivery
+      summary: Quote delivery offers for the cart
+      description: Relays shopping-cart POST /carts/{cartId}/delivery-quotes, which calls delivery-promise synchronously (command budget).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /carts/{id}/delivery-selection:
+    put:
+      tags: [Carts]
+      operationId: selectCartDelivery
+      summary: Select a delivery offer for a shipment group
+      description: Relays shopping-cart PUT /carts/{cartId}/delivery-selection. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /checkout:
+    post:
+      tags: [Checkout]
+      operationId: openCheckout
+      summary: Open a checkout session for the cart
+      description: >-
+        Relays checkout POST /checkout-sessions. The cart (default: the
+        cookie's) and the shopper (the cookie's, required) are filled in; the
+        saved address is only a shipToAddressId. Stores the session id in the
+        b2b_state cookie.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OpenCheckoutRequest'}
+      responses:
+        '201':
+          description: The opened session; sets the b2b_state cookie.
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SetCookie'}
+            Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Passthrough'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /checkout/{id}:
+    get:
+      tags: [Checkout]
+      operationId: getCheckout
+      summary: Get a checkout session
+      description: Relays checkout GET /checkout-sessions/{sessionId}. The page polls it while a placement is in doubt (202 from confirmations).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /checkout/{id}/confirmations:
+    post:
+      tags: [Checkout]
+      operationId: confirmCheckout
+      summary: Confirm the session with a payment method token
+      description: >-
+        Relays checkout POST /checkout-sessions/{sessionId}/confirmations with the
+        PSP token (never a card number: card-shaped fields and a token that is
+        a card number are refused with 422 before any upstream call). Uses the
+        long confirm budget. 200 carries a definitive session, 202 an
+        in-doubt placement to poll.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConfirmCheckoutRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '202': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /orders:
+    get:
+      tags: [Orders]
+      operationId: listOrders
+      summary: List the shopper's orders
+      description: Relays customer-ordering GET /orders with shopperId, limit and cursor (each group's optional promise window timeZone included). The shopper defaults to the cookie's; without either the answer is 422 session-required. An undeclared parameter answers 400 unknown-query-parameter.
+      parameters:
+        - {name: shopperId, in: query, required: false, schema: {type: string}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of the shopper's orders.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Get an order with tracking and checkout totals
+      description: >-
+        The customer-ordering order, plus its tracking under tracking and, when
+        the cookie's last checkout placed this order, the checkout totals
+        under totals. Tracking and totals are best effort and absent when
+        their upstream fails; the order itself is required. The order and
+        tracking bodies are relayed with every field, including each group's
+        optional promise window timeZone.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /orders/{id}/cancellations:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      summary: Request the cancellation of an order
+      description: Relays customer-ordering POST /orders/{orderId}/cancellations. Refused upstream (409 cancel-after-lock) once a group is locked.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CancelOrderRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /shoppers:
+    post:
+      tags: [Account]
+      operationId: registerShopper
+      summary: Register a shopper
+      description: Relays customer-ordering POST /shoppers. The body, including saved addresses, passes through untouched and is never stored or logged. Stores the shopper id in the b2b_state cookie.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '201':
+          description: The registered shopper; sets the b2b_state cookie.
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SetCookie'}
+            Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Passthrough'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /sessions:
+    post:
+      tags: [Account]
+      operationId: createSession
+      summary: Start a session by e-mail lookup
+      description: >-
+        Looks the shopper up with customer-ordering GET /shoppers?email=.
+        There is no password and no authentication; the cookie only
+        remembers which shopper the page acts for. A POST, so it requires an
+        Idempotency-Key; the lookup is a GET upstream, so no upstream key is forwarded and in practice the answer never carries Idempotency-Replayed and never answers 409 (both are declared only because the fleet REST guideline requires them on every keyed POST). Without a body of {email} (at most 254 characters, no other field) the answer is 422 validation-failed.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSessionRequest'}
+      responses:
+        '200':
+          description: The shopper; sets the b2b_state cookie.
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SetCookie'}
+            Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Passthrough'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: Get the cookie's shopper
+      description: Relays customer-ordering GET /shoppers/{shopperId} for the shopper in the cookie; 422 session-required without one.
+      responses:
+        '200': {$ref: '#/components/responses/Json'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /me/addresses:
+    post:
+      tags: [Account]
+      operationId: addMyAddress
+      summary: Save an address for the cookie's shopper
+      description: Relays customer-ordering POST /shoppers/{shopperId}/addresses. The address passes through; it is never stored or logged here.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Passthrough'}
+      responses:
+        '201': {$ref: '#/components/responses/JsonCommand'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /quick-orders:
+    post:
+      tags: [Business]
+      operationId: placeQuickOrder
+      summary: Add a pasted list of lines to the cart in one submit
+      description: >-
+        The business buyer's quick-order form. The page sends up to 50 distinct
+        catalogItemIds with a quantity of 1 to 99 each (shopping-cart's own line limit). The BFF opens a cart
+        when the b2b_state cookie has none (owned by the cookie's shopper, as
+        POST /carts does and stored in the cookie) and then relays one
+        shopping-cart POST /carts/{id}/lines per line, in request order, each
+        with an upstream Idempotency-Key minted from the route, the subject, the
+        page's key and the line number, so a retry of the same submit replays the
+        lines the cart already took. It is NOT atomic: each line is its own cart
+        command. The answer lists the lines added and the lines the cart refused
+        (status and the provider's problem+json, relayed unchanged), and is a 200
+        even when some lines were refused. When the cart service cannot answer
+        after the cart exists, the lines not yet tried are listed as rejected
+        with status 503 or 504; when it cannot answer before a cart exists the
+        answer is the edge problem 503 or 504. A body that breaks the limits
+        answers 422 validation-failed before any upstream call.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuickOrderRequest'}
+      responses:
+        '200':
+          description: The cart id and what each line did.
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SetCookie'}
+            Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuickOrder'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+  /bulk-quotes:
+    post:
+      tags: [Business]
+      operationId: quoteBulkDelivery
+      summary: Delivery estimates and charges for a whole basket, before a cart exists
+      description: >-
+        The business buyer's quote page. Up to 50 distinct catalogItemIds with a
+        quantity of 1 to 999 each and a postal prefix. Relays delivery-promise
+        POST /delivery-estimates for the basket (answer unchanged under
+        delivery) and joins the per-tier delivery charge of the current pricing
+        charge schedule (a missing schedule only leaves charges empty), with the
+        number of lines and units of the basket. The estimates are ADVISORY: not
+        an offer, no capacity reserved; the offer a buyer promises against is the
+        cart's delivery quote. It is a safe POST: nothing is stored here or
+        upstream, so no Idempotency-Key is required and one that is sent is
+        ignored. An invalid request answers 422 validation-failed before any
+        upstream call; an upstream problem is relayed unchanged.
+      parameters:
+        - $ref: '#/components/parameters/OptionalIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeliveryEstimatesRequest'}
+      responses:
+        '200':
+          description: The basket's advisory estimates and the tier charges. Nothing was stored.
+          headers: {Idempotency-Replayed: {$ref: '#/components/headers/NeverReplayed'}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BulkQuote'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409':
+          description: Never answered by this operation (a key is ignored, so it is never idempotency-key-reused); declared because the fleet REST lint requires a 409 on every POST.
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '503': {$ref: '#/components/responses/Problem'}
+        '504': {$ref: '#/components/responses/Problem'}
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: An upstream resource id (letters, digits, dot, underscore, dash; the first character a letter or digit; at most 128 characters). A malformed id answers 422 validation-failed before any upstream call.
+      # pattern mirrors composition.ValidID
+      schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+    Item:
+      name: item
+      in: path
+      required: true
+      description: A catalogue item id (same shape as the id parameter; malformed answers 422 validation-failed).
+      schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        The page's key for one user submit: a fresh crypto.randomUUID() per
+        submit, reused on retry. The BFF forwards to the upstream command a key
+        minted from (route, subject, this key); the provider replays a retry and
+        answers 409 idempotency-key-reused when the same key carries a
+        different request. Missing: 400 idempotency-key-required; longer than
+        128 characters or not visible ASCII: 400 idempotency-key-invalid.
+      schema: {type: string, minLength: 1, maxLength: 128}
+    OptionalIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        Not required. The operation stores nothing, so a key that is sent is
+        ignored: it is never read, stored, forwarded or replayed.
+      schema: {type: string, minLength: 1, maxLength: 128}
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size (default 100). Validated at the edge (an integer 1-500, present once and non-empty, else 400 invalid-limit) and relayed.
+      schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The opaque nextCursor of the previous page, relayed to the provider unchanged (400 invalid-cursor from the provider when it is not one of its tokens).
+      schema: {type: string}
+  headers:
+    SetCookie:
+      description: The b2b_state cookie (HttpOnly, SameSite=Lax, path /api/b2b-storefront, Max-Age 30 days, Secure when COOKIE_SECURE is set). State, not authentication.
+      schema: {type: string}
+    IdempotencyReplayed:
+      description: Present, with the value true, only when the answer is a replay of a stored one (any upstream write hop of the composition was replayed).
+      schema: {type: string, enum: ["true"]}
+    NeverReplayed:
+      description: >-
+        Never set on this operation. An Idempotency-Key is ignored, so no answer is a replay. Declared because the fleet REST lint requires the header on every POST 2xx.
+      schema: {type: string, enum: ["true"]}
+  responses:
+    Json:
+      description: The upstream answer, relayed unchanged.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Passthrough'}
+    JsonCommand:
+      description: The upstream answer to a keyed command, relayed unchanged.
+      headers:
+        Idempotency-Replayed: {$ref: '#/components/headers/IdempotencyReplayed'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Passthrough'}
+    BadRequest:
+      description: >-
+        A 400 problem: idempotency-key-required, idempotency-key-invalid,
+        unknown-query-parameter, invalid-limit, invalid-cursor (relayed from the
+        provider) or malformed-request (a NUL character in the query string or
+        body, or an unreadable body).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            idempotency-key-required:
+              value: {type: /problems/idempotency-key-required, title: Idempotency-Key header is required, status: 400}
+            unknown-query-parameter:
+              value: {type: /problems/unknown-query-parameter, title: Unknown query parameter, status: 400, detail: unknown query parameter after}
+    Conflict:
+      description: >-
+        A 409 problem relayed from the provider: a business conflict, or
+        idempotency-key-reused when the same Idempotency-Key was sent with a
+        different request (method, path or body). The BFF passes it through
+        unchanged.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            idempotency-key-reused:
+              value: {type: /problems/idempotency-key-reused, title: Idempotency-Key reused with a different request, status: 409}
+    PayloadTooLarge:
+      description: 'A 413 payload-too-large problem from the edge: the request body is over 1 MiB (checked before any upstream call).'
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Problem:
+      description: >-
+        An RFC 9457 problem. Upstream problems are relayed unchanged; the edge
+        adds validation-failed, session-required, malformed-request,
+        payload-too-large, upstream-unavailable (503), gateway-timeout (504),
+        route-not-allowed (500), internal-error (500) and client-closed-request
+        (499, the caller went away). Any route also answers 404
+        resource-not-found for a path it does not serve (or one containing
+        NUL) and 405 method-not-allowed for a wrong method.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Passthrough:
+      type: object
+      description: A JSON document owned by the upstream contract; the BFF does not interpret it.
+      additionalProperties: true
+    ProductPage:
+      type: object
+      description: product-discovery's search page, relayed unchanged.
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Passthrough'}}
+        facets: {$ref: '#/components/schemas/Passthrough'}
+        categorySuggestions: {type: array, items: {$ref: '#/components/schemas/Passthrough'}}
+        nextCursor: {type: string, description: Absent on the last page.}
+    CartPage:
+      type: object
+      description: shopping-cart's carts page, relayed unchanged.
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Passthrough'}}
+        nextCursor: {type: string, description: Absent on the last page.}
+    OrderPage:
+      type: object
+      description: customer-ordering's orders page, relayed unchanged.
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Passthrough'}}
+        nextCursor: {type: string, description: Absent on the last page.}
+    Problem:
+      type: object
+      description: RFC 9457 problem details.
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri-reference, description: 'Problem type, for example /problems/validation-failed.'}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string}
+    DeliveryDatesRequest:
+      type: object
+      required: [postalPrefix]
+      additionalProperties: false
+      properties:
+        postalPrefix:
+          type: string
+          minLength: 1
+          maxLength: 10
+          pattern: '^[0-9A-Za-z -]+$'
+          description: A postal prefix, never a full address. Letters, digits, space and hyphen only, not blank; anything else answers 422 validation-failed.
+    DeliveryDates:
+      type: object
+      required: [postalPrefix, tiers, unavailable]
+      properties:
+        postalPrefix: {type: string}
+        tiers:
+          type: array
+          items:
+            type: object
+            required: [tier, deliverByEarliest, deliverByLatest, offerExpiresAt]
+            properties:
+              tier: {type: string, enum: [SAME_DAY, NEXT_DAY, TWO_DAY, STANDARD, CONSOLIDATED]}
+              deliverByEarliest: {type: string, format: date-time}
+              deliverByLatest: {type: string, format: date-time}
+              timeZone:
+                type: string
+                description: >-
+                  IANA time zone of the destination (for example America/Chicago),
+                  relayed from the delivery-promise quoted window. Read the window
+                  instants as local days and hours in this zone; absent for windows
+                  quoted without one, read those as UTC.
+                example: America/Chicago
+              offerExpiresAt: {type: string, format: date-time}
+              charge: {$ref: '#/components/schemas/Passthrough'}
+              freeOver: {$ref: '#/components/schemas/Passthrough'}
+              capacityBand: {$ref: '#/components/schemas/CapacityBand'}
+              consolidationEligible:
+                type: boolean
+                description: >-
+                  Present only on the CONSOLIDATED tier (delivery-promise ADR
+                  0024), relayed as quoted: true when the chosen delivery day
+                  leaves the network at least one local day after the fastest
+                  feasible window to merge the order with others, false when
+                  the day is that window itself. The BFF does not request the
+                  CONSOLIDATED tier yet (BFF ADR 0007); a tier of that name
+                  appears only when delivery-promise returns it.
+        unavailable:
+          type: array
+          items: {$ref: '#/components/schemas/Passthrough'}
+    CapacityBand:
+      type: string
+      enum: [AMPLE, TIGHT, SCARCE]
+      description: >-
+        The capacity pressure on the delivery-promise book of the offer's or
+        option's chosen window when it was quoted or estimated (delivery-promise
+        ADR 0023): AMPLE below 0.60 utilisation, TIGHT from 0.60 to below 0.85,
+        SCARCE from 0.85. A signal only: it changes no offer, window or charge,
+        reserves nothing, and is omitted when the producer has no reading.
+    DeliveryEstimatesRequest:
+      type: object
+      required: [postalPrefix, items]
+      additionalProperties: false
+      properties:
+        postalPrefix:
+          type: string
+          minLength: 1
+          maxLength: 10
+          pattern: '^[0-9A-Za-z -]+$'
+          description: A postal prefix, never a full address. Letters, digits, space and hyphen only, not blank; anything else answers 422 validation-failed.
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: The items of one listing view; each catalogItemId appears once. More than 50, none, or a duplicate answers 422 validation-failed.
+          items:
+            type: object
+            required: [catalogItemId, quantity]
+            additionalProperties: false
+            properties:
+              catalogItemId:
+                type: string
+                minLength: 1
+                maxLength: 64
+                pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'
+              quantity: {type: integer, minimum: 1, maximum: 999}
+    DeliveryEstimates:
+      type: object
+      required: [computedAt, destinationPostalPrefix, estimates]
+      description: Advisory estimates relayed from delivery-promise; nothing was stored and no capacity is reserved.
+      properties:
+        computedAt: {type: string, format: date-time, description: The instant every estimate of the response was computed at.}
+        destinationPostalPrefix: {type: string}
+        estimates:
+          type: array
+          description: One per requested item, in request order.
+          items: {$ref: '#/components/schemas/DeliveryEstimate'}
+    DeliveryEstimate:
+      type: object
+      required: [catalogItemId, quantity, options, constraints]
+      properties:
+        catalogItemId: {type: string}
+        quantity: {type: integer, minimum: 1, maximum: 999}
+        options:
+          type: array
+          description: The best option per classic tier that has one, ordered by tier.
+          items: {$ref: '#/components/schemas/DeliveryEstimateOption'}
+        constraints:
+          type: array
+          description: The item-wide constraints first (no tier), then one per blocked tier, ordered by tier.
+          items: {$ref: '#/components/schemas/DeliveryEstimateConstraint'}
+    DeliveryEstimateOption:
+      type: object
+      required: [tier, window, basis]
+      properties:
+        tier: {type: string, enum: [SAME_DAY, NEXT_DAY, TWO_DAY, STANDARD]}
+        window: {$ref: '#/components/schemas/DeliveryEstimateWindow'}
+        basis: {type: string, enum: [SCHEDULED, MEASURED, NOMINAL], description: How the window was derived (delivery-promise basis).}
+        confidence: {type: number, minimum: 0, maximum: 1, description: "The calibrated probability that the window is kept; absent means unknown, never zero."}
+        orderByAt: {type: string, format: date-time, description: The latest instant an order can be placed and still make this window; omitted when unknown.}
+        capacityBand: {$ref: '#/components/schemas/CapacityBand'}
+        carrierArea: {type: boolean, description: True when the final leg is the chosen carrier of a carrier-handoff area; omitted otherwise.}
+    DeliveryEstimateWindow:
+      type: object
+      required: [start, end, timeZone]
+      description: >-
+        The option's window as two instants (RFC 3339 UTC) and the local
+        calendar they belong to. start and end are what a quote's offer calls
+        window.earliest and window.latest (the product page's deliverByEarliest
+        and deliverByLatest); convert both into timeZone before taking their date.
+      properties:
+        start: {type: string, format: date-time}
+        end: {type: string, format: date-time}
+        timeZone: {type: string, maxLength: 64, example: America/Chicago, description: IANA time zone of the delivery station serving the destination.}
+    DeliveryEstimateConstraint:
+      type: object
+      required: [code]
+      properties:
+        tier: {type: string, enum: [SAME_DAY, NEXT_DAY, TWO_DAY, STANDARD], description: Omitted when the constraint holds for the item on every tier alike.}
+        code: {type: string, enum: [DESTINATION_NOT_SERVED, ITEM_QUANTITY_NOT_AVAILABLE, DELIVERY_SLA_UNAVAILABLE, NODE_CAPACITY_EXHAUSTED, PAST_ORDER_DEADLINE]}
+    QuickOrderRequest:
+      type: object
+      required: [lines]
+      additionalProperties: false
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: The lines of the quick-order form; each catalogItemId appears once. More than 50, none, a duplicate or a quantity above 99 answers 422 validation-failed.
+          items:
+            type: object
+            required: [catalogItemId, quantity]
+            additionalProperties: false
+            properties:
+              catalogItemId: {type: string, minLength: 1, maxLength: 64}
+              quantity: {type: integer, minimum: 1, maximum: 99}
+    QuickOrder:
+      type: object
+      required: [cartId, added, rejected]
+      properties:
+        cartId: {type: string, description: The cart the lines went to (also in the b2b_state cookie).}
+        added:
+          type: array
+          description: The lines the cart took, in request order.
+          items:
+            type: object
+            required: [catalogItemId, quantity]
+            properties:
+              catalogItemId: {type: string}
+              quantity: {type: integer}
+        rejected:
+          type: array
+          description: The lines the cart refused or that were not tried, in request order.
+          items:
+            type: object
+            required: [catalogItemId, quantity, status]
+            properties:
+              catalogItemId: {type: string}
+              quantity: {type: integer}
+              status: {type: integer, description: "The upstream HTTP status, or 503 or 504 when the cart service could not answer."}
+              problem: {$ref: '#/components/schemas/Problem'}
+    BulkQuote:
+      type: object
+      required: [postalPrefix, lines, units, delivery, charges]
+      properties:
+        postalPrefix: {type: string}
+        lines: {type: integer, description: Number of lines of the basket.}
+        units: {type: integer, description: Sum of the quantities of the basket.}
+        delivery: {$ref: '#/components/schemas/DeliveryEstimates'}
+        charges:
+          type: array
+          description: The delivery charge of each tier from the current charge schedule, by tier name; empty when the schedule cannot be read.
+          items:
+            type: object
+            required: [tier, charge]
+            properties:
+              tier: {type: string}
+              charge: {}
+              freeOver: {}
+    OpenCheckoutRequest:
+      type: object
+      required: [shipToAddressId]
+      additionalProperties: false
+      properties:
+        cartId: {type: string, description: "Defaults to the cookie's cart."}
+        shipToAddressId: {type: string, description: "A saved address id held by customer-ordering; never the address."}
+    ConfirmCheckoutRequest:
+      type: object
+      required: [paymentMethodToken]
+      additionalProperties: false
+      properties:
+        paymentMethodToken: {type: string, minLength: 1, maxLength: 256, description: "The PSP token from the hosted fields; never a card number."}
+    CancelOrderRequest:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 200}
+    CreateSessionRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email: {type: string, minLength: 1, maxLength: 254}

@@ -1,0 +1,70 @@
+---
+id: list-orders
+title: "List the shopper's orders"
+description: "Relays customer-ordering GET /orders with shopperId, limit and cursor (each group's optional promise window timeZone included). The shopper defaults to the cookie's; without either the answer is 422 session-required. An undeclared parameter answers 400 unknown-query-parameter."
+sidebar_label: "List the shopper's orders"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"List the shopper's orders"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/orders"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays customer-ordering GET /orders with shopperId, limit and cursor (each group's optional promise window timeZone included). The shopper defaults to the cookie's; without either the answer is 422 session-required. An undeclared parameter answers 400 unknown-query-parameter.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./list-orders.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./list-orders.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./list-orders.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

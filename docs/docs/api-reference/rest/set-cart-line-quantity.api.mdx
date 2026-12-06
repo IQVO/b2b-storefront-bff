@@ -1,0 +1,70 @@
+---
+id: set-cart-line-quantity
+title: "Change the quantity of a cart line"
+description: "Relays shopping-cart PUT /carts/{cartId}/lines/{catalogItemId} (replace the line quantity). A PATCH, so it requires an Idempotency-Key."
+sidebar_label: "Change the quantity of a cart line"
+hide_title: true
+hide_table_of_contents: true
+api: eJztWlFvGzcS/isD4oBKd7uy4tq4WnlyfCnObZq4SXwPF/iK0XKkZb1LbkmuFZ2h/36Y4a4kS3J6DdAiKOwXa3fJ4XD4zTdDDu9VxHlQkw/qAn0M6iZTriGP0Th7qdVEBYr85ZWx9GOLNpq4VJnSFApvGm6lJuotVbgMEErXNMbO8wJ9hKvr93DEv8LRPf+71KujyliSx4iVm19Gqi/1CgaemgoLglgScBP4pRtpOIJzuDp/f/HPDIIDE8HTL63xFAAtXGqqGxfJFsv8e1qOVKYa9FhTJM9TulcWa1ITZbTKlGFNG4ylylQnRatJ9C3tTufcQtuE6Alr8BRc6wsCo2FQUWTRGWgzN5H/u5hBazX5UDhPGWgM5XOZx8z4EKEo0WMRyQNC6g3Op+7PASPULkR4dvzNpmGQOddYzZyvSfO4aMOCfICT42O4w8poWZ18hqYiDVOaOU+AdrnRusCqYnOEoqQa1eRexWXDlgjRGztXmaqNfUV2Hks1eZapGj+un46/YTOyqmyL/3w4z/+N+X/H+dnN5ufop/zmr39Rq1W2sXGk+rdZGToYtATcWSwcsCYIJTYEGMSORsN6UZ9v2eWTRhn+wZPfQWJvh5JQk/9VS7wvCRqc01cBbmkJM+fBWYI2kIfQTmsTJ4Aw8xRKKPyyiW7k0WpXX19f/mMwhGbdLgNPbSANzoKn6JcjYOEvvv2WpS7Q6wDRiV03WHF1jVYDyuC1sZE0zLyrYeBdGylj2T9TETOIpREVhwnijXd3RpMH8d9lAEyDgojr12d8BmbLPLe0zDslFyVZESSrzqMX6L1h5wZtZjPyZJPHU4gj+MGEYOx8Aifj8QGRycLPoXJ2Th5iiXbHs9j1rItwZ4KZVgTn7y4uLw+LM1Yw9fkwWq1u0rJTiC+cXnL/XRQUzkaykT9h01SmEAgf/RwYFff7AztZhj32PYfv3r15DdoVbc0GcwvLtLDcXWYb2Q5p6RgR2lEQe/CS+8ZTBBN5xqi1YdlYXXkOBtFQ6HWOJlasyxWGEEvv2nmpVqvViicbGmcDN71Xx+Mx/9vH+VqfhA9GowCPdA9ExnCF/KK1RYl2TrIMyZdE+La3vRXosU13R7vyFMjGDBYmljLpO6xaApkHOFstNwDslDEJwiwR3AwQQnRevIlg8IBgF95EgtI13I4lFK5uXBCzwQJDJ+VXmYhsW3PwZaXUjdjxz4WKk0NAOBefa7ybVlRPHvXl7DG35Jh7a93C5r+05Jf5OkBk0LXIKyN02D8WrQ/Oc6aRoCX8ts1hQyaHdXTJO8+FAcLr61dbYdwkwMi4kJaRe06dXmb8Ay201hNqZIbh14KARxa1M8Hffuvivv32As5OTv/e2xA0RTRVGD2INR+SlH55MhUixlZyvGZrCfvB9tHJxsCoJqr1JvckhFzQnjZXnRLcPZPwRR+xbiqCfoLhaC9Ej9RqjZvdkVdrVTefGI5zCaa1saZmtzkZj4V209Pp2dmKNWNDHBC52kJpUoqH6RSVgR6DIX8T6tiSupnYo7024+1kB5CojNlmq3E/4ZPxmHV9BOCf1uWxThtVrlOLDr/bLbbG31ixV2O3PeCMe61WvZOfHHByC7swHcF1Tzy9zoCe9gk/0RHpOQFqHfYTvAwChcDPG7LY894MGlxWDnUencsr9HPK1tSXtxbv0FTip4PT8dfDDOYYaYHLPJqaXBv59ckwA0mDcutijlXlFqT5w3iYJYq0WOXkPbMLv5Xkp6gM2ZgXlQvbZHJydpalaIFVRR4WTMy4QNnn2GUaCLAKbit9OlnvQUSFmWutFidD4DybN0Vrzg7k7wgGXQLJpIPGMkW9vn6VNDsZn0JNsXT6wYSSvIV3dt59fmKtL5W1Opc7OxxXz9bWfTTW8W5i2gbeiwcGyawynN07//8l6rt0xukOZ1op0TqQusMgQSpLgO3C5XCzN2kwBAqM5C55eJj6PcHwS4ThrwVPRs5vDZ3S5/HA2cPxEZw9iGJn6+D07OuDnvLs6/3wsIbE2mc4Bk3kVw9mxi7HbndHHp7BD+YFDIqSittPnMU85YBfLIwTRo6PnxKYpwTmyeX+OJc7HR+i5SeXe3K5J5f73VzuaZv+5HJPLveHudwqU2mVUk20KKVCzRUi1VfGzaYqzkXQFRuS0dEVsFvPp3BH2Jij6fE0l3rEzDsbFdeXeGXfbmpML5Nh1OR+xQXImRNNO71eHL+Ad+vusu0+v7pUmeKxkqnHo2ejcYcnLARPXX3z4dj5dDaDGo3AljXNOj3LGJswOTqam1i201Hh6qPLH//15mi/u1odKoIKk3QFlfUBxaYjDA4YYph2Z4EKZ/V24+TcvTgqXFiGSHXC0Fr6tF2SD1xyn2JxS1bnM+dzkUBWcxUxdrUdSvXo7RG40ccYYNB4p9si5tqEgveFy+zhZYgMZIfoWv7Vhuhq8rnzmhg+GTTeFMbOk+vzIJbiwvnbrwJoqsydnOZ6V5vAlQcXaQSXEUpkNgHteCmgdpqqTF5gxCkGEmnWwfc4u8URvMSi7KhL6lyxNPZB2Uo2tLh19+Hty3fvGSTPd6t2gTm1qFrNnBVLMn4vhvSkkR2OHCN4ybOCqzfv3ouecsljc7sjbkriu4cAg74UztzJpe+tOvle/XuYAX0sqInd8dWMYMqOCBSiqTFS0uBobeb+fchgUZqiTOsttF3ybFlXM7fyLlXMzSydfg2CSwyfJE7b6jaXxQrDTXXtgLTtwjzxGn1OZZ5tJZV5uSfzyeL8ugYmxyiHaqkTqZEOf5cyfm/W3iA+XR3aAsYrE2LoK7JCiiEDSx/jhdTwVslJ8JavCtUmpkAun0ZwIb4mridY1lCh3MJJzgdGB+CF7st40+PpTxwMOAi7W0MTkKcMXr95D9jGkmzswmnWO6cX/7Fu5zsf+iz46wje4R1fUNHak5xr8vHm+mSTrc6qTIkB0BeYPVRuPicpfqcshEfrS+p85iT29EwN7KZ9a24lpeyrd1ecRnGpN08xB6K7JZs6YcE+wB1S9wK9Fp7o/TDxAjMKAqdVMG31nCIMjiFI8cewR5xC6EEZMngmj71p+RzZ+Hr4nCmEPjacJfRSehCdjk+SA4VOD0ak4UV/QUvXcV+/eqKSHApLbvkgJghrf8WameIWhEhhkPxOXiVuZfKBygQJAhJkORV0XWrnucQtJJK4I+Gd3TZxbC9wy5GzNR2v+SMk/JWctYY+Pysd134x3FIcSirSuBBrtFsR9ULg3tWS02W3dOVAFGNldzOh+02e9wVduOsSIY6DR02FxvJ0JRu471KdD0p0UpmayD08UUme+MbYTaZKFyI3u7/nqHXtq9WKX0vJUU0+3GTqDr3hDYCkRNoE/q3VZIZV2L1MtW2lwdsuWx3Cn+dK30GDdy/R8tWz7sBdqUzd0jJdf+S7ap9nuN/7lt7nzIeBs7pZ9ZeCPh8WTzfvvuSbdwehkSCwf+FyjRKGemp0kZY8f582qn2LvVtVmx7nEic/2fZma08nRKkyNe0u+HEOribK44K3yrhIoHWCQdluyrt7VaGdtzjntkko//0P0+bhnw==
+sidebar_class_name: "patch api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Change the quantity of a cart line"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"patch"}
+  path={"/carts/{id}/lines/{item}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays shopping-cart PUT /carts/\{cartId\}/lines/\{catalogItemId\} (replace the line quantity). A PATCH, so it requires an Idempotency-Key.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./set-cart-line-quantity.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./set-cart-line-quantity.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./set-cart-line-quantity.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      
