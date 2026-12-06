@@ -1,0 +1,70 @@
+---
+id: get-order
+title: "Get an order with tracking and checkout totals"
+description: "The customer-ordering order, plus its tracking under tracking and, when the cookie's last checkout placed this order, the checkout totals under totals. Tracking and totals are best effort and absent when their upstream fails; the order itself is required. The order and tracking bodies are relayed with every field, including each group's optional promise window timeZone."
+sidebar_label: "Get an order with tracking and checkout totals"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Get an order with tracking and checkout totals"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/orders/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The customer-ordering order, plus its tracking under tracking and, when the cookie's last checkout placed this order, the checkout totals under totals. Tracking and totals are best effort and absent when their upstream fails; the order itself is required. The order and tracking bodies are relayed with every field, including each group's optional promise window timeZone.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-order.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-order.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-order.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

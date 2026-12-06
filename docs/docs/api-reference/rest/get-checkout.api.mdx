@@ -1,0 +1,70 @@
+---
+id: get-checkout
+title: "Get a checkout session"
+description: "Relays checkout GET /checkout-sessions/{sessionId}. The page polls it while a placement is in doubt (202 from confirmations)."
+sidebar_label: "Get a checkout session"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Get a checkout session"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/checkout/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays checkout GET /checkout-sessions/\{sessionId\}. The page polls it while a placement is in doubt (202 from confirmations).
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-checkout.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-checkout.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-checkout.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

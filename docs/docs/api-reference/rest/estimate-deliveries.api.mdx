@@ -1,0 +1,70 @@
+---
+id: estimate-deliveries
+title: "Advisory delivery estimates for the items of a listing page"
+description: "Called by the browser for a product listing (search results): one call for up to 50 items, each catalogItemId once, each with a quantity of 1 to 999. Relays delivery-promise POST /delivery-estimates for the postal prefix and returns its answer unchanged: one estimate per item in request order, with the best option per classic tier (SAME_DAY, NEXT_DAY, TWO_DAY, STANDARD) or the constraint that blocks the tier. The BFF never requests the CONSOLIDATED tier here (the request has no tiers field). An estimate is ADVISORY: it is not an offer, carries no offer id, cannot back a promise and reserves no capacity; the quote of the product page or of checkout is what the shopper promises against. The estimate window is {start, end, timeZone}, which a quote calls {earliest, latest, timeZone}. It is a safe POST: nothing is stored here or upstream, so no Idempotency-Key is required and one that is sent is ignored (delivery-promise ADR 0019, BFF ADR 0007). An invalid request answers 422 validation-failed before any upstream call; an upstream problem is relayed unchanged."
+sidebar_label: "Advisory delivery estimates for the items of a listing page"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Advisory delivery estimates for the items of a listing page"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/delivery-estimates"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Called by the browser for a product listing (search results): one call for up to 50 items, each catalogItemId once, each with a quantity of 1 to 999. Relays delivery-promise POST /delivery-estimates for the postal prefix and returns its answer unchanged: one estimate per item in request order, with the best option per classic tier (SAME_DAY, NEXT_DAY, TWO_DAY, STANDARD) or the constraint that blocks the tier. The BFF never requests the CONSOLIDATED tier here (the request has no tiers field). An estimate is ADVISORY: it is not an offer, carries no offer id, cannot back a promise and reserves no capacity; the quote of the product page or of checkout is what the shopper promises against. The estimate window is \{start, end, timeZone\}, which a quote calls \{earliest, latest, timeZone\}. It is a safe POST: nothing is stored here or upstream, so no Idempotency-Key is required and one that is sent is ignored (delivery-promise ADR 0019, BFF ADR 0007). An invalid request answers 422 validation-failed before any upstream call; an upstream problem is relayed unchanged.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./estimate-deliveries.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./estimate-deliveries.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./estimate-deliveries.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

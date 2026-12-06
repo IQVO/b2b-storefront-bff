@@ -1,0 +1,70 @@
+---
+id: open-checkout
+title: "Open a checkout session for the cart"
+description: "Relays checkout POST /checkout-sessions. The cart (default: the cookie's) and the shopper (the cookie's, required) are filled in; the saved address is only a shipToAddressId. Stores the session id in the b2b_state cookie."
+sidebar_label: "Open a checkout session for the cart"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Open a checkout session for the cart"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/checkout"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays checkout POST /checkout-sessions. The cart (default: the cookie's) and the shopper (the cookie's, required) are filled in; the saved address is only a shipToAddressId. Stores the session id in the b2b_state cookie.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./open-checkout.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./open-checkout.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./open-checkout.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -1,0 +1,70 @@
+---
+id: create-session
+title: "Start a session by e-mail lookup"
+description: "Looks the shopper up with customer-ordering GET /shoppers?email=. There is no password and no authentication; the cookie only remembers which shopper the page acts for. A POST, so it requires an Idempotency-Key; the lookup is a GET upstream, so no upstream key is forwarded and in practice the answer never carries Idempotency-Replayed and never answers 409 (both are declared only because the fleet REST guideline requires them on every keyed POST). Without a body of {email} (at most 254 characters, no other field) the answer is 422 validation-failed."
+sidebar_label: "Start a session by e-mail lookup"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Start a session by e-mail lookup"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/sessions"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Looks the shopper up with customer-ordering GET /shoppers?email=. There is no password and no authentication; the cookie only remembers which shopper the page acts for. A POST, so it requires an Idempotency-Key; the lookup is a GET upstream, so no upstream key is forwarded and in practice the answer never carries Idempotency-Replayed and never answers 409 (both are declared only because the fleet REST guideline requires them on every keyed POST). Without a body of \{email\} (at most 254 characters, no other field) the answer is 422 validation-failed.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./create-session.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./create-session.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./create-session.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -1,0 +1,70 @@
+---
+id: remove-cart-line
+title: "Remove a cart line"
+description: "Relays shopping-cart DELETE /carts/{cartId}/lines/{catalogItemId}. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here."
+sidebar_label: "Remove a cart line"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "delete api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Remove a cart line"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/carts/{id}/lines/{item}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays shopping-cart DELETE /carts/\{cartId\}/lines/\{catalogItemId\}. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./remove-cart-line.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./remove-cart-line.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./remove-cart-line.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      
