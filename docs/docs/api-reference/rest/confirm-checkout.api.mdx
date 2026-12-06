@@ -1,0 +1,70 @@
+---
+id: confirm-checkout
+title: "Confirm the session with a payment method token"
+description: "Relays checkout POST /checkout-sessions/{sessionId}/confirmations with the PSP token (never a card number: card-shaped fields and a token that is a card number are refused with 422 before any upstream call). Uses the long confirm budget. 200 carries a definitive session, 202 an in-doubt placement to poll."
+sidebar_label: "Confirm the session with a payment method token"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Confirm the session with a payment method token"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/checkout/{id}/confirmations"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays checkout POST /checkout-sessions/\{sessionId\}/confirmations with the PSP token (never a card number: card-shaped fields and a token that is a card number are refused with 422 before any upstream call). Uses the long confirm budget. 200 carries a definitive session, 202 an in-doubt placement to poll.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./confirm-checkout.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./confirm-checkout.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./confirm-checkout.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

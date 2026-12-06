@@ -1,0 +1,70 @@
+---
+id: select-cart-delivery
+title: "Select a delivery offer for a shipment group"
+description: "Relays shopping-cart PUT /carts/{cartId}/delivery-selection. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here."
+sidebar_label: "Select a delivery offer for a shipment group"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "put api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Select a delivery offer for a shipment group"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/carts/{id}/delivery-selection"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays shopping-cart PUT /carts/\{cartId\}/delivery-selection. No Idempotency-Key is required; when the page sends a valid one it is forwarded upstream minted like any command key (and Idempotency-Replayed may be set). A malformed one is not checked here.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./select-cart-delivery.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./select-cart-delivery.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./select-cart-delivery.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

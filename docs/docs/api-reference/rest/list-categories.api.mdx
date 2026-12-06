@@ -1,0 +1,60 @@
+---
+id: list-categories
+title: "Get the category tree for department navigation"
+description: "Relays product-discovery GET /categories unchanged: the category tree with purchasable counts, shaped {version, categories: [{categoryId, parentId (null on a root), name, path, purchasableCount}]}. It takes no parameters; anything in the query string is dropped. The page uses it to show department names for the categoryId filter of GET /products. The tree is one bounded navigation document, not a resource collection."
+sidebar_label: "Get the category tree for department navigation"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Get the category tree for department navigation"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/categories"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Relays product-discovery GET /categories unchanged: the category tree with purchasable counts, shaped \{version, categories: [\{categoryId, parentId (null on a root), name, path, purchasableCount\}]\}. It takes no parameters; anything in the query string is dropped. The page uses it to show department names for the categoryId filter of GET /products. The tree is one bounded navigation document, not a resource collection.
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./list-categories.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./list-categories.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

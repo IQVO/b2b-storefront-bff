@@ -1,0 +1,70 @@
+---
+id: quote-product-delivery-dates
+title: "Delivery dates and charges for one unit of a product"
+description: "Called by the browser after the product page rendered. Quotes one line (quantity 1) with delivery-promise POST /delivery-quotes for the postal prefix and joins the per-tier delivery charge from the current pricing charge schedule. A missing charge schedule only leaves the charge out. On a timeout the page keeps its enter-a-postal-code text. Each tier carries the quoted window's destination timeZone when delivery-promise sent one."
+sidebar_label: "Delivery dates and charges for one unit of a product"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delivery dates and charges for one unit of a product"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/products/{id}/delivery-date-quotes"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Called by the browser after the product page rendered. Quotes one line (quantity 1) with delivery-promise POST /delivery-quotes for the postal prefix and joins the per-tier delivery charge from the current pricing charge schedule. A missing charge schedule only leaves the charge out. On a timeout the page keeps its enter-a-postal-code text. Each tier carries the quoted window's destination timeZone when delivery-promise sent one.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./quote-product-delivery-dates.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./quote-product-delivery-dates.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./quote-product-delivery-dates.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

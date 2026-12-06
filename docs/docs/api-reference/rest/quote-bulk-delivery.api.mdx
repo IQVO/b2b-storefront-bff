@@ -1,0 +1,70 @@
+---
+id: quote-bulk-delivery
+title: "Delivery estimates and charges for a whole basket, before a cart exists"
+description: "The business buyer's quote page. Up to 50 distinct catalogItemIds with a quantity of 1 to 999 each and a postal prefix. Relays delivery-promise POST /delivery-estimates for the basket (answer unchanged under delivery) and joins the per-tier delivery charge of the current pricing charge schedule (a missing schedule only leaves charges empty), with the number of lines and units of the basket. The estimates are ADVISORY: not an offer, no capacity reserved; the offer a buyer promises against is the cart's delivery quote. It is a safe POST: nothing is stored here or upstream, so no Idempotency-Key is required and one that is sent is ignored. An invalid request answers 422 validation-failed before any upstream call; an upstream problem is relayed unchanged."
+sidebar_label: "Delivery estimates and charges for a whole basket, before a cart exists"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delivery estimates and charges for a whole basket, before a cart exists"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/bulk-quotes"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The business buyer's quote page. Up to 50 distinct catalogItemIds with a quantity of 1 to 999 each and a postal prefix. Relays delivery-promise POST /delivery-estimates for the basket (answer unchanged under delivery) and joins the per-tier delivery charge of the current pricing charge schedule (a missing schedule only leaves charges empty), with the number of lines and units of the basket. The estimates are ADVISORY: not an offer, no capacity reserved; the offer a buyer promises against is the cart's delivery quote. It is a safe POST: nothing is stored here or upstream, so no Idempotency-Key is required and one that is sent is ignored. An invalid request answers 422 validation-failed before any upstream call; an upstream problem is relayed unchanged.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./quote-bulk-delivery.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./quote-bulk-delivery.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./quote-bulk-delivery.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

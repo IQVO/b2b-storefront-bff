@@ -1,0 +1,70 @@
+---
+id: place-quick-order
+title: "Add a pasted list of lines to the cart in one submit"
+description: "The business buyer's quick-order form. The page sends up to 50 distinct catalogItemIds with a quantity of 1 to 999 each. The BFF opens a cart when the b2b_state cookie has none (owned by the cookie's shopper, as POST /carts does and stored in the cookie) and then relays one shopping-cart POST /carts/{id}/lines per line, in request order, each with an upstream Idempotency-Key minted from the route, the subject, the page's key and the line number, so a retry of the same submit replays the lines the cart already took. It is NOT atomic: each line is its own cart command. The answer lists the lines added and the lines the cart refused (status and the provider's problem+json, relayed unchanged), and is a 200 even when some lines were refused. When the cart service cannot answer after the cart exists, the lines not yet tried are listed as rejected with status 503 or 504; when it cannot answer before a cart exists the answer is the edge problem 503 or 504. A body that breaks the limits answers 422 validation-failed before any upstream call."
+sidebar_label: "Add a pasted list of lines to the cart in one submit"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/b-2-b-storefront-bff-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Add a pasted list of lines to the cart in one submit"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/quick-orders"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The business buyer's quick-order form. The page sends up to 50 distinct catalogItemIds with a quantity of 1 to 999 each. The BFF opens a cart when the b2b_state cookie has none (owned by the cookie's shopper, as POST /carts does and stored in the cookie) and then relays one shopping-cart POST /carts/\{id\}/lines per line, in request order, each with an upstream Idempotency-Key minted from the route, the subject, the page's key and the line number, so a retry of the same submit replays the lines the cart already took. It is NOT atomic: each line is its own cart command. The answer lists the lines added and the lines the cart refused (status and the provider's problem+json, relayed unchanged), and is a 200 even when some lines were refused. When the cart service cannot answer after the cart exists, the lines not yet tried are listed as rejected with status 503 or 504; when it cannot answer before a cart exists the answer is the edge problem 503 or 504. A body that breaks the limits answers 422 validation-failed before any upstream call.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./place-quick-order.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./place-quick-order.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./place-quick-order.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      
