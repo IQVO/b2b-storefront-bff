@@ -118,7 +118,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '503':
-          description: delivery-promise unreachable or timed out (delivery-promise-unavailable). Retry with the same Idempotency-Key.
+          description: >-
+            delivery-promise unreachable or timed out (delivery-promise-unavailable)
+            after the gateway's bounded retries or the checkout-wide budget
+            (DELIVERY_PROMISE_BUDGET). There is no fallback promise. Retry with the
+            same Idempotency-Key, after Retry-After seconds.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying with the same Idempotency-Key.
+              schema:
+                type: integer
+                minimum: 0
           content:
             application/problem+json:
               schema:
