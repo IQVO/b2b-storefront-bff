@@ -1185,7 +1185,7 @@ components:
           $ref: '#/components/schemas/TimeZone'
         atRiskReason:
           type: string
-          description: From PromiseAtRisk.
+          description: From PromiseAtRisk; removed by PromiseRiskCleared (ADR 0021).
         unsourceableReason:
           type: string
           description: From FulfillmentUnsourceable.
