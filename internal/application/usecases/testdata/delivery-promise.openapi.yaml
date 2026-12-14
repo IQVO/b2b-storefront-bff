@@ -1316,8 +1316,10 @@ components:
         atRiskReason:
           type: string
           description: 'Present while AT_RISK. One of NODE_UNSOURCEABLE, PACKAGE_EXCEPTION, INDUCTION_DEFERRED, DEPARTURE_CANCELLED,
-            WAVE_CANCELLED, BOOKING_FAILED, BOOKING_MOVED or PREDICTED_LATE (a departure of the witness path is past its expected
-            arrival with no arrival seen). A PREDICTED_LATE promise stays AT_RISK until it is judged, even if the load arrives later.'
+            WAVE_CANCELLED, BOOKING_FAILED, BOOKING_MOVED, PREDICTED_LATE (a departure of the witness path is past its expected
+            arrival with no arrival seen) or HOLD_LAPSED (the order was placed after the hold lapsed; the promise holds no capacity
+            until it is revised, ADR 0033). A PREDICTED_LATE promise whose late load arrives is CONFIRMED again by the next
+            late-risk sweep (PromiseRiskCleared, ADR 0034), unless it was already found unkeepable.'
     PromisePage:
       type: object
       required:
