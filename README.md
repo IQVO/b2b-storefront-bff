@@ -189,7 +189,8 @@ Every CI sensor is a `make` target. `make help` lists them all.
 | `make check-fast` | fmt-check, vet, arch-test |
 | `make check-all` | check + coverage + arch-test + bdd |
 | `make coverage` | 90% gate over the domain, application, inbound adapters, REST client and config packages |
-| `make mutation` | gremlins on `internal/domain` |
+| `make mutation` | gremlins once per package of `MUTATION_FAST_PKGS` (`internal/domain/composition`, `internal/application/usecases`; CI `mutation-fast`) |
+| `make prop` | property and model-based tests at 1000 checks (`PBT.md`) |
 | `make arch-test` | hexagonal and BFF fitness tests |
 | `make integration` | integration suites over fake upstreams (build-tagged) |
 | `make vuln` | govulncheck |
@@ -206,16 +207,19 @@ Git hooks are managed by [lefthook](https://github.com/evilmartians/lefthook)
   upstream contract mapping and the shopper journey (`make integration`).
 - **Coverage gate** — `make coverage`: ≥ 90% over the domain, application,
   inbound adapters, REST client and config packages.
-- **Mutation** — gremlins over `internal/domain` (`make mutation`; the
-  exhaustive `mutation-full`).
+- **Property and model-based** — rapid properties and the model-based
+  `TestBuyerSessionModelProp` / `TestBreakerTransportModelProp` (`make prop`, `PBT.md`).
+- **Mutation** — gremlins once per package of `MUTATION_FAST_PKGS`
+  (`internal/domain/composition`, `internal/application/usecases`; `make mutation`,
+  `MUTATION.md`); the exhaustive `mutation-full` covers `internal/domain`.
 - **Architecture fitness** — `internal/architecture/`, including the BFF's
   own sensors (never log bodies, no card data, no in-org routes).
 
 CI (`.github/workflows/ci.yml`) runs `lint`, `guide-lint`, `complexity`,
 `test` (with the 90% coverage gate), `bdd`, `integration`, `mutation-fast`,
 `api-lint`, `vuln`, `chart-tests` and `arch-test` on every push and PR
-(`helm-lint` with `ct lint` on PRs); the exhaustive `mutation` job runs only
-on the weekly schedule or manual dispatch; `docker-publish` pushes the image
+(`helm-lint` with `ct lint` on PRs); the exhaustive `mutation` job
+(`scheduled.yml`) runs only on the weekly schedule or manual dispatch; `docker-publish` pushes the image
 to GHCR on `main` once the gate jobs are green, and `release` then tags the
 next version and publishes the chart.
 
