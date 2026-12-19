@@ -27,8 +27,12 @@ unleash:
     # differs. See HARNESS.md's mutation-testing section for the
     # tagless-switch-under-reports pitfall before assuming a low number
     # means missing tests.
-    efficacy: "98"
-    mutant-coverage: "97"
-    # Measured 2026-10-26 over ./internal/domain (the pure composition package):
-    # 69 mutants, efficacy 100.00%, mutator coverage 98.57% (one constant
-    # expression, since removed, was not instrumentable). Thresholds sit just below.
+    # Plain numbers: gremlins v0.6.0 reads a quoted value as 0, so until
+    # 2026-12-19 these two were "98"/"97" and the gate never failed.
+    efficacy: 98
+    mutant-coverage: 97
+    # Measured 2026-12-19 (wave 2, MUTATION.md) per package of the PR loop
+    # (`make mutation`, the `mutation-fast` CI job): ./internal/domain/composition
+    # 144 mutants, 100.00% / 100.00%; ./internal/application/usecases, see
+    # MUTATION.md (3 NOT COVERED tagless-switch `case` artefacts cap its mutator
+    # coverage at 97.66%). Thresholds sit just below the weakest package.
