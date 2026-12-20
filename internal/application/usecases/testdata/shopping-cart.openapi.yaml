@@ -467,7 +467,8 @@ paths:
         requotedOffers it obtained for the groups it had selected; the BFF
         writes them here. The supplied set REPLACES the cart's delivery
         quote (one offer per group) and each offer is the selection of its
-        group, WITHOUT calling delivery-promise. A group keeps the lineNos
+        group, WITHOUT calling delivery-promise. The cart needs a
+        destination, as for a quote (no-destination otherwise). A group keeps the lineNos
         of the previous quote's group of the same number (a single-group
         quote spans every line). Lines and destination are untouched.
         Checkout re-verifies every offer with its pre-authorize check, so
@@ -509,7 +510,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: validation-failed (empty set, two offers for one group, a repeated offerId, an invalid tier or timestamp; stored and replayed - the request alone decides).
+          description: no-destination (ErrNoDestination - the cart has no destination, so a quote cannot be held; not stored - the destination is set by another request, the key is released and the same Idempotency-Key runs again) or validation-failed (empty set, two offers for one group, a repeated offerId, an invalid tier or timestamp; stored and replayed - the request alone decides).
           content:
             application/problem+json:
               schema:
