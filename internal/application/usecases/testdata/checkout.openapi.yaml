@@ -168,7 +168,9 @@ paths:
         (COMPLETED, DECLINED, REQUOTE_REQUIRED with requotedOffers after a
         successful void, or FAILED after a void plus an alert for a contract
         bug); 202 while the place-order outcome is unknown (the session stays
-        PLACING; poll GET /checkout-sessions/{sessionId}). A DECLINED session
+        PLACING; poll GET /checkout-sessions/{sessionId}); 502
+        upstream-invalid-answer when customer-ordering's final requote breaks
+        its contract (the session is FAILED and voided, ADR 0013). A DECLINED session
         may be confirmed again with another token while the price quote is
         valid.
       parameters:
@@ -230,6 +232,24 @@ paths:
           headers:
             Idempotency-Replayed:
               $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          description: >-
+            upstream-invalid-answer (ErrUpstreamInvalidAnswer, ADR 0013):
+            customer-ordering's final answer breaks its contract (a definitive
+            409 requote whose offer has no expiresAt, an unknown tier or no
+            offer id). This is an upstream failure, not a shopper error: the
+            session is already FAILED with failureCode upstream-invalid-requote,
+            the authorization is voided (or owed and retried) and an alert is
+            raised. A 5xx, so never stored under the Idempotency-Key: the
+            key is released, and because the session is already FAILED a
+            retry with the same key re-runs the confirm and answers 409
+            session-closed (stored and replayed from then on). Read the
+            failureCode from GET /checkout-sessions/{sessionId}. Do not
+            retry; open a new session.
           content:
             application/problem+json:
               schema:
@@ -496,7 +516,11 @@ components:
         failureCode:
           type: string
           nullable: true
-          description: Always present; null unless FAILED.
+          description: >-
+            Always present; null unless FAILED. place-order-rejected (a 400/422
+            of the place-order step), placement-unresolved (the 22 h give-up of
+            an in-doubt placement) or upstream-invalid-requote (a definitive
+            requote whose offer breaks customer-ordering's contract, ADR 0013).
         version:
           type: integer
           format: int64
