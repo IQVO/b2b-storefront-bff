@@ -24,7 +24,8 @@ there is no schemathesis job (see the table).
 | Contract | `TestRoutesMatchOpenAPI` (`internal/adapters/inbound/http/contract_test.go`) checks the router against `apis/openapi.yaml`; Spectral lints the spec in CI | `make test`, CI `api-lint` |
 | BDD (godog / Gherkin) | 8 scenarios (7 definitions, one Outline with 2 rows) in `features/edge_relay.feature`, run by `TestFeatures` in `internal/bdd` against the real router and use cases over a scripted `ports.Upstream`: state cookie on cart creation, unchanged relay of a category tree and of an upstream problem, timeout 504 / transport 503 problems, the Idempotency-Key guard, the minted upstream key, the replayed flag | `make bdd` |
 | Architecture fitness | 35 top-level tests in `internal/architecture` | `make arch-test` |
-| Mutation (gremlins) | efficacy 98, mutant coverage 97 (`.gremlins.yaml`); measured 100.00 % / 98.57 % over the 69 mutants of `./internal/domain` on 2026-10-26 | `make mutation`, `make mutation-full` |
+| Mutation (gremlins) | efficacy 98, mutant coverage 97 (`.gremlins.yaml`), gated per package of the Makefile's `MUTATION_FAST_PKGS`: `./internal/domain/composition` 100.00 % / 100.00 %, `./internal/application/usecases` 99.20 % / 97.66 % (measured 2026-12-19, `MUTATION.md`) | `make mutation`, `make mutation-full` |
+| Property, model-based and fuzz (rapid, Go fuzzing) | properties and model-based tests listed in `PBT.md` (see "Model-based tests" below); every `Fuzz*` target for 10 s in CI | `make prop`, `make fuzz-smoke` |
 | Contract fuzzing (schemathesis), evals | **none**: no configuration and no CI job | none |
 
 The 167 top-level `Test` functions come from `grep '^func Test'` on this commit
@@ -42,10 +43,24 @@ BFF publishes and consumes nothing, so `cmd/api` wires none of the Kafka code
 (see [Architecture](/docs/overview/architecture)); the tests are kept because the
 template's fitness sensors expect them.
 
+## Model-based tests
+
+`PBT.md` (section "Model-based coverage") classifies every package and lists its property tests, following
+the fleet rule `.claude/rules/fleet/property-and-fuzz-testing.md`. The BFF stores nothing, so the state that
+changes over time is the buyer's cookie as the use cases rewrite it and the per-host circuit breaker of the
+upstream client. `TestBuyerSessionModelProp` (`internal/application/usecases`) runs random buyer sessions
+(register, login, carts, quick orders, checkout, confirmation, retries, page-key reuse, cookie edits, outages)
+against a simulated upstream and checks every answer, error, cookie update, upstream hop and Idempotency-Key
+against an independent model; `TestBreakerTransportModelProp` (`internal/adapters/outbound/rest`) does the same
+for the breaker. Each has a `...Coverage` twin that fails when an action never ran. `make prop` runs every
+property test at 1000 checks per property (only the packages that import rapid). These tests are what the
+per-PR mutation job measures: `make mutation` runs gremlins once per package of `MUTATION_FAST_PKGS`, and
+`MUTATION.md` records the per-package numbers.
+
 ## Make targets
 
 Every target mirrors a CI job; the `Makefile` is the only definition of the
-coverage scope and the mutation package.
+coverage scope and the mutation packages.
 
 | Target | Runs | Notes |
 | --- | --- | --- |
@@ -59,8 +74,10 @@ coverage scope and the mutation package.
 | `make integration` | `go test -tags=integration ./... -race -count=1` | in-process, no Docker; not part of `check` |
 | `make bdd` | `go test ./... -run TestFeatures -v` | the godog suite in `internal/bdd` over `features/` |
 | `make arch-test` | `go test ./internal/architecture/... -v` | |
-| `make mutation` | `gremlins unleash ./internal/domain/composition` | the fast blocking subset (`MUTATION_FAST_PKG`) |
+| `make mutation` | `gremlins unleash <pkg>` once per package of `MUTATION_FAST_PKGS` (`./internal/domain/composition`, `./internal/application/usecases`); the first failing package stops the loop | the blocking PR set (CI `mutation-fast`) |
 | `make mutation-full` | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30` | the exhaustive scheduled run |
+| `make prop` | `scripts/prop.sh 1000`: every property test at 1000 checks per property | only the packages that import rapid; CI `prop-fuzz` |
+| `make fuzz-smoke` | every `Fuzz*` target for `FUZZTIME` (10 s) each | CI `prop-fuzz` and the nightly run |
 | `make vuln` | `govulncheck ./...` | |
 | `make check` | `fmt-check vet build lint test` | the lefthook pre-push hook runs this bundle (pre-commit runs `fmt-check`, `vet` and `lint`) |
 | `make check-all` | `check coverage arch-test bdd` | run before pushing |
@@ -130,15 +147,19 @@ off `DATABASE_URL`/`KAFKA_BROKERS`.
 ## Mutation testing
 
 `.gremlins.yaml` sets `workers: 1`, `timeout-coefficient: 30` and the thresholds
-`efficacy: 98` and `mutant-coverage: 97`. Gremlins fails when the measured value is
+`efficacy: 98` and `mutant-coverage: 97` (plain numbers: gremlins v0.6.0 reads a
+quoted value as 0). Gremlins fails when the measured value is
 **less than or equal to** the threshold, so a threshold sits below what the code
-achieves. The file records a measurement of 2026-10-26 over `./internal/domain`:
-69 mutants, efficacy 100.00 %, mutator coverage 98.57 % (one constant expression
-could not be instrumented). Only the pure composition package is
-mutated; use cases and adapters are not. The scheduled `mutation` job (Monday
-06:00 UTC and manual dispatch) mutates `./internal/domain` as a whole; a failing
-scheduled run opens or refreshes a `harness:red` issue
-(`scripts/harness/red_issue.py`).
+achieves. `make mutation` and the blocking CI `mutation-fast` job run
+`gremlins unleash` once per package of the Makefile's `MUTATION_FAST_PKGS`:
+`./internal/domain/composition` (144 mutants, 100.00 % / 100.00 %) and
+`./internal/application/usecases` (99.20 % / 97.66 %; three `case` expressions of a
+tagless `switch` are never instrumented), measured 2026-12-19. The outbound REST
+client (`./internal/adapters/outbound/rest`, 96.77 % / 88.57 %) is not in the PR
+set; `MUTATION.md` has the per-package numbers and the triage of every survivor.
+The `mutation` job of `scheduled.yml` (Monday 06:00 UTC and manual dispatch) mutates
+`./internal/domain` as a whole; a failing scheduled run opens or refreshes a
+`harness:red` issue (`scripts/harness/red_issue.py`).
 
 ## Architecture fitness tests
 
@@ -166,7 +187,8 @@ make arch-test
 ## CI jobs
 
 `.github/workflows/ci.yml` runs on push and pull request to `main` and `develop`,
-weekly (Monday 06:00 UTC, mutation job only) and on manual dispatch.
+and on manual dispatch. The weekly sensors (`mutation`, `drift`) live in
+`.github/workflows/scheduled.yml` (Monday 06:00 UTC and manual dispatch).
 
 | Job | Runs | When |
 | --- | --- | --- |
@@ -177,9 +199,10 @@ weekly (Monday 06:00 UTC, mutation job only) and on manual dispatch.
 | `test` | `go build`, `go vet`, then `make coverage` (90 % gate); uploads `coverage.out` | always |
 | `bdd` | `make bdd` (the godog suite, `Strict` so an undefined step fails) | always |
 | `integration` | `go test -tags=integration ./... -race -count=1` | always |
-| `mutation-fast` | gremlins v0.6.0 on `./internal/domain/composition` | always; blocking |
-| `mutation` | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30`, `harness:red` issue on a scheduled failure | schedule and dispatch only |
-| `drift` | `deadcode -test ./...`, `go mod tidy -diff` and `scripts/coverage-quality.py` (high-coverage functions with a surviving mutant) written to the job summary; `harness:red` issue on a scheduled failure | schedule and dispatch only |
+| `mutation-fast` | gremlins v0.6.0, `make mutation` (one run per package of `MUTATION_FAST_PKGS`) under `ulimit -v 4000000` | always; blocking |
+| `prop-fuzz` | `make prop` and `make fuzz-smoke`; uploads crashing fuzz inputs on failure | always |
+| `mutation` (`scheduled.yml`) | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30`, `harness:red` issue on a scheduled failure | schedule and dispatch only |
+| `drift` (`scheduled.yml`) | `deadcode -test ./...`, `go mod tidy -diff` and `scripts/coverage-quality.py` (high-coverage functions with a surviving mutant) written to the job summary; `harness:red` issue on a scheduled failure | schedule and dispatch only |
 | `api-lint` | Spectral on `apis/openapi.yaml` (`.spectral.yaml`), `--fail-severity=warn`; no AsyncAPI step | always |
 | `vuln` | `govulncheck ./...` | always |
 | `docs-api-drift` | `npm ci`, `npm run clean-api-docs` and `npm run gen-api-docs` in `docs/`, then fails when `docs/docs/api-reference/rest` differs from what is committed | always |

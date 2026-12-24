@@ -43,7 +43,8 @@ func (g *Gateway) GetOrder(ctx context.Context, a Actor, id string) (Outcome, er
 		return Outcome{Reply: order}, err
 	}
 	doc := map[string]json.RawMessage{}
-	if json.Unmarshal(order.Body, &doc) != nil {
+	// a JSON null unmarshals into a nil map: it is no order document, and joining tracking into it would panic
+	if json.Unmarshal(order.Body, &doc) != nil || doc == nil {
 		return Outcome{}, composition.UpstreamError(composition.ErrUpstreamUnavailable, composition.CustomerOrdering)
 	}
 	if tr, err := g.call(ctx, a, orderingCall(methodGet, "/orders/"+id+"/tracking", nil)); err == nil && tr.OK() && json.Valid(tr.Body) {
