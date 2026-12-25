@@ -22,7 +22,7 @@ on this page is on `develop`.
 | Application | `internal/application/ports` | One OUT port, `Upstream.Do(ctx, Call) (Reply, error)`: a reply for any HTTP status, an error only when no answer arrived. `ports` holds only interfaces. |
 | Application | `internal/application/usecases` | `Gateway` and its composition use cases, one method per route (see [Use cases](/docs/ddd/use-cases)): catalog, carts, checkout, orders, shoppers, plus `dates.go` (the delivery-dates composition). |
 | Inbound adapter | `internal/adapters/inbound/http` | chi router: route table (`routes_catalog.go`, `routes_cart.go`, `routes_checkout.go`, `routes_account.go`), the `b2b_state` cookie, RFC 9457 problem mapping (`problems.go`), `rejectNUL` body and query guard with the 1 MiB cap, `recoverPanic`, `/healthz` and `/readyz`, and the optional `/api/b2b-storefront` prefix strip. No auth middleware. |
-| Inbound adapter | `internal/adapters/inbound/requestlog` | The body-free structured access log (`http request`). |
+| Inbound adapter | `internal/adapters/httpobs` | The body-free structured access log (`http request`). |
 | Outbound adapter | `internal/adapters/outbound/rest` | `Client` implements `Upstream` over `net/http` with `otelhttp`: one base URL per service, no redirects, no client timeout, 4 MiB reply cap. |
 | Outbound adapter | `internal/adapters/outbound/telemetry` | OTel setup (OTLP/gRPC traces and metrics, runtime metrics) and the trace-aware slog handler. |
 | Config | `internal/config` | `Load(getenv)` parses and validates the environment; every problem is reported together and refuses the boot. |
@@ -63,7 +63,7 @@ flowchart TB
     subgraph bff["cmd/api (one stateless process)"]
         direction TB
         http["inbound/http<br/>chi router, b2b_state cookie,<br/>problem+json, NUL and size guard"]
-        rlog["inbound/requestlog<br/>body-free access log"]
+        rlog["httpobs<br/>body-free access log"]
         uc["application/usecases<br/>Gateway: catalog, carts,<br/>checkout, orders, shoppers"]
         port["ports.Upstream"]
         dom["domain/composition<br/>allowlist, budgets, MintKey,<br/>State, card guard"]
