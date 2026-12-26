@@ -1,12 +1,6 @@
 package http
 
 import (
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/riandyrn/otelchi"
-	otelchimetric "github.com/riandyrn/otelchi/metric"
-
-	"github.com/IQVO/b2b-storefront-bff/internal/adapters/inbound/requestlog"
-
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/IQVO/b2b-storefront-bff/internal/adapters/httpobs"
 	"github.com/IQVO/b2b-storefront-bff/internal/application/usecases"
 	"github.com/IQVO/b2b-storefront-bff/internal/domain/composition"
 )
@@ -43,19 +38,13 @@ func NewServer(g *usecases.Gateway, log *slog.Logger, secure bool, serviceName s
 func (s *Server) Handler() http.Handler { return stripBase(s.router()) }
 
 func (s *Server) router() chi.Router {
-	// The middleware order is the fleet observability standard: RequestID,
-	// otelchi (a server span named after the route pattern), the
-	// request-duration histogram, RequestLogger, Recoverer. telemetry.Setup
-	// runs before this call (otelchimetric binds the global MeterProvider at
-	// construction). rejectNUL stays after these, as before.
+	// The fleet observability chain; probes stay out of spans, metrics and
+	// logs. telemetry.Setup runs before this call (otelchimetric binds the
+	// global MeterProvider at construction). recoverPanic stays instead of
+	// chi's Recoverer: it preserves the problem+json 500 contract the contract
+	// tests pin. rejectNUL stays after these.
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID)
-	r.Use(otelchi.Middleware(s.serviceName, otelchi.WithChiRoutes(r)))
-	r.Use(otelchimetric.NewServerRequestDuration(otelchimetric.NewBaseConfig(s.serviceName)))
-	r.Use(requestlog.RequestLogger(s.log))
-	// recoverPanic stays instead of chi's Recoverer: it preserves the
-	// problem+json 500 contract the contract tests pin.
-	r.Use(recoverPanic(s.log))
+	httpobs.UseObservability(r, r, s.serviceName, s.log, recoverPanic(s.log))
 	r.Use(rejectNUL)
 	r.Get("/healthz", ok)
 	r.Get("/readyz", ok)

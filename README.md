@@ -58,7 +58,7 @@ internal/
   application/               ports (OUT interfaces), usecases (one per composed screen/action; quick_order.go, bulk_quote.go)
   adapters/
     inbound/http/            routes, DTOs, RFC 9457 problem+json errors, the cookie
-    inbound/requestlog/      the body-free request log
+    httpobs/      the body-free request log
     outbound/rest/           the six upstream REST clients (trace-context propagating)
     outbound/telemetry/      OpenTelemetry wiring
   config/                    env parsing and validation (a bad value refuses the boot)

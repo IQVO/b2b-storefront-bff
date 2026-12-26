@@ -161,7 +161,7 @@ Source: `internal/application/ports/upstream.go`,
 `internal/adapters/outbound/rest/client.go`,
 `internal/adapters/inbound/http/server.go`, `internal/config/config.go`,
 `cmd/api/main.go` (wiring). The request logger
-(`internal/adapters/inbound/requestlog`) and the telemetry adapter
+(`internal/adapters/httpobs`) and the telemetry adapter
 (`internal/adapters/outbound/telemetry`) are middleware and setup, not part of the
 use-case model, and are left out. The fleet-template Kafka writer and CloudEvents
 packages are not wired by `cmd/api` and are left out too.

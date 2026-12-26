@@ -15,7 +15,9 @@ instruments are the ones the libraries register; the BFF defines **no custom
 metric of its own** (no business counters, no queue gauges, there is nothing to
 queue). Source: `cmd/api/telemetry.go`,
 `internal/adapters/outbound/telemetry/telemetry.go`,
-`internal/adapters/inbound/http/server.go`.
+`internal/adapters/httpobs/observability.go`. `/healthz` and `/readyz` produce no
+span, no metric sample and no log line
+([ADR 0010](/docs/adr/0010-fleet-observability-standard-v2)).
 
 ## Exporter configuration
 
@@ -40,7 +42,8 @@ not rendered and the binary uses its own defaults above.
 
 | Instrument | Type | Unit | Attributes | Source |
 | --- | --- | --- | --- | --- |
-| `http.server.request.duration` | histogram (float64; buckets 5 ms … 10 s) | `s` | `http.method`, `http.scheme`, `http.route` (chi route pattern, absent for unmatched routes) | `otelchimetric.NewServerRequestDuration` in `server.go` |
+| `http.server.request.duration` | histogram (float64; buckets 5 ms … 10 s) | `s` | `http.method`, `http.scheme`, `http.route` (chi route pattern, absent for unmatched routes) | `otelchimetric.NewServerRequestDuration` in `httpobs/observability.go` |
+| `http.server.active_requests` | up/down counter (int64) | `{request}` | `http.method`, `http.scheme` | `otelchimetric.NewServerActiveRequests`, same file |
 | Go runtime metrics | gauges and counters | per instrument | none | `go.opentelemetry.io/contrib/instrumentation/runtime` (`runtime.Start`): goroutines, heap, GC |
 
 Prometheus names the first one `http_server_request_duration_seconds_*` with the
@@ -62,7 +65,9 @@ dependency is slow.
 A composed route (`GET /orders/{id}`, `POST /products/{id}/delivery-date-quotes`) shows
 up as one server span with two or three client spans; a failed optional leg
 (tracking, totals, charge schedule) is visible only as that child span's error,
-not in the reply. Bodies and query strings are never put on spans or logs.
+not in the reply. Bodies and query strings are never put on spans or logs: the client hides the
+query string from `otelhttp` (`outbound/rest/redact.go`), because the login
+lookup carries the shopper's e-mail there.
 
 ## Logs
 

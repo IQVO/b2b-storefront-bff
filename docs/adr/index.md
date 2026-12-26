@@ -23,3 +23,4 @@ immutable; a changed decision gets a new ADR that supersedes the old one. The
 | [0007](/docs/adr/0007-batch-delivery-estimates-capacity-band-and-consolidated-tier) | Batch delivery estimates, the capacity band and the CONSOLIDATED tier | Accepted (2026-11-18). Refines ADR 0006 for one safe POST. |
 | [0008](/docs/adr/0008-quick-order-and-bulk-quote) | Quick order and bulk quote | Accepted (2026-12-06). Refines ADR 0006. `POST /quick-orders` (keyed, not atomic, one cart line per hop) and `POST /bulk-quotes` (safe POST: batch estimates plus tier charges plus totals). |
 | [0009](/docs/adr/0009-no-agent-surfaces-in-v0-1-0) | No agent surfaces in v0.1.0 | Accepted (2026-12-06). One binary, `cmd/api`; no MCP, A2A or shopping assistant. |
+| [0010](/docs/adr/0010-fleet-observability-standard-v2) | Fleet observability standard v2 | Accepted (2026-12-25). Extends ADR 0003. |
