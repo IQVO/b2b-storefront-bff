@@ -1,8 +1,7 @@
-// Package requestlog is the access-log middleware of the storefront edge's chi
-// router. It lives in its own package, not in the REST adapter, so the
-// composition root wires the one request-logging shape every inbound router of
-// this service must share.
-package requestlog
+// Package httpobs is the one HTTP observability chain every inbound router of
+// this service shares: spans, RED metrics and the access log. It lives outside
+// the REST adapter so any composition root can wire it.
+package httpobs
 
 import (
 	"log/slog"

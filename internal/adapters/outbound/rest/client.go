@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -46,7 +47,7 @@ func New(bases map[composition.Service]string) (*Client, error) {
 	// a per-host circuit breaker makes a failing upstream fail fast instead of
 	// consuming every route's time budget; a fast-fail is still a traced span.
 	hc := &http.Client{
-		Transport: otelhttp.NewTransport(&breakerTransport{
+		Transport: hideQuery(otelhttp.NewTransport(restoreQuery(&breakerTransport{
 			inner: &http.Transport{
 				Proxy:                 http.ProxyFromEnvironment,
 				MaxIdleConnsPerHost:   32,
@@ -57,7 +58,7 @@ func New(bases map[composition.Service]string) (*Client, error) {
 			cooldown:  breakerCooldown,
 			now:       time.Now,
 			perHost:   map[string]*hostBreaker{},
-		}),
+		}))),
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	return &Client{bases: parsed, http: hc}, nil
@@ -89,6 +90,11 @@ func (c *Client) Do(ctx context.Context, call composition.Call) (composition.Rep
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
+		// *url.Error quotes the request URL: drop its query string too.
+		var uerr *url.Error
+		if errors.As(err, &uerr) {
+			uerr.URL, _, _ = strings.Cut(uerr.URL, "?")
+		}
 		return composition.Reply{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()

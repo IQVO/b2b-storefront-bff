@@ -110,7 +110,7 @@ curl -i http://localhost:8080/healthz
 curl -i http://localhost:8080/readyz
 ```
 
-Neither probe path is written to the access log (`requestlog` skips them).
+Neither probe path is written to the access log (`httpobs` skips them).
 
 A pod that exits at boot naming `... is required` is missing an upstream URL
 value; the chart is meant to refuse that render first — if the pod still sees

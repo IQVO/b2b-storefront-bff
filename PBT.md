@@ -75,7 +75,7 @@
 ## Not covered, and why
 
 - The BFF has no aggregate, no database, no Kafka consumer and no projection: every package is classified in "Model-based coverage" below.
-- `internal/adapters/inbound/requestlog`, `internal/adapters/outbound/telemetry`, `internal/config`: wiring and logging, class E (example tests and the log-hygiene fitness tests).
+- `internal/adapters/httpobs`, `internal/adapters/outbound/telemetry`, `internal/config`: wiring and logging, class E (example tests and the log-hygiene fitness tests).
 
 ## Findings
 
@@ -98,7 +98,7 @@ per-host circuit breaker of the upstream client. Those two get the model-based t
 | `internal/adapters/outbound/rest`, client (`Client.Do`) | B + D | wave 1 properties + `FuzzDoKeepsTheConfiguredHost` |
 | `internal/adapters/inbound/http` | D (router: Idempotency-Key header, state cookie, bodies) | `FuzzEdgeKeyAndCookie` (new); use case bodies via `FuzzRequestBodies` |
 | `internal/adapters/inbound/http/page` | B + D | wave 1 (cursor round trip, page walk, limit) |
-| `internal/adapters/inbound/requestlog`, `internal/adapters/outbound/telemetry`, `internal/config`, `internal/application/ports` | E | logging, wiring, one interface: example and fitness tests only |
+| `internal/adapters/httpobs`, `internal/adapters/outbound/telemetry`, `internal/config`, `internal/application/ports` | E | logging, wiring, one interface: example and fitness tests only |
 
 ### `TestBuyerSessionModelProp` (application layer)
 
