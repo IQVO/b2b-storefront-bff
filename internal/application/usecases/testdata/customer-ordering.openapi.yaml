@@ -265,6 +265,88 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /orders/{orderId}/delivery-change-options:
+    get:
+      tags: [Orders]
+      operationId: getDeliveryChangeOptions
+      x-pagination-exempt: view
+      summary: List what each shipment group's delivery can be changed to
+      description: >-
+        ADR 0023. A read: it writes nothing. For each group it says whether the
+        delivery can move to a later day and which days delivery-promise offers,
+        with the newest change of the group. With DELIVERY_CHANGE_POLICY off
+        (the default) groups is empty.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The options per group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryChangeOptions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: >-
+            delivery-promise is unreachable or timed out (delivery-promise-unavailable).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /orders/{orderId}/delivery-changes:
+    post:
+      tags: [Orders]
+      operationId: requestDeliveryChange
+      summary: Request a later delivery day or a hold for one shipment group (creates a delivery change)
+      description: >-
+        ADR 0023. The change is re-validated, stored REQUESTED and
+        DeliveryChangeRequested is published. last-mile-delivery answers later;
+        read the outcome from delivery-change-options. There is no expiry.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryChangeRequest'
+      responses:
+        '202':
+          description: The change, REQUESTED.
+          headers:
+            Idempotency-Replayed:
+              $ref: '#/components/headers/IdempotencyReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryChange'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            delivery-changes-disabled, delivery-change-not-eligible, delivery-change-pending, concurrent-update (none stored under the key) or idempotency-key-reused.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: >-
+            delivery-change-day-unavailable or validation-failed. Not stored under the key.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: >-
+            delivery-promise is unreachable or timed out (delivery-promise-unavailable).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /orders/{orderId}/ship-to:
     get:
       tags: [Ship-To]
@@ -744,6 +826,97 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    DeliveryChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [groupNo, kind]
+      properties:
+        groupNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        kind:
+          type: string
+          enum: [LATER_DAY, HOLD]
+        deliveryDay:
+          type: string
+          format: date
+          description: LATER_DAY only. One of the days delivery-change-options offers.
+        holdDays:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: HOLD only. The promised day plus this many days must be an offered day.
+    DeliveryChange:
+      type: object
+      required: [changeId, orderId, groupNo, kind, notBeforeDate, state]
+      properties:
+        changeId:
+          type: string
+        orderId:
+          type: string
+        groupNo:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum: [LATER_DAY, HOLD]
+        notBeforeDate:
+          type: string
+          format: date
+          description: Station local date.
+        state:
+          type: string
+          enum: [REQUESTED, APPLIED, REFUSED]
+        reason:
+          type: string
+          description: UPPER_SNAKE code, on REFUSED only.
+    DeliveryChangeDay:
+      type: object
+      required: [deliveryDay, windowStart, windowEnd]
+      properties:
+        deliveryDay:
+          type: string
+          format: date
+        windowStart:
+          type: string
+          format: date-time
+        windowEnd:
+          type: string
+          format: date-time
+        timeZone:
+          type: string
+    DeliveryChangeGroup:
+      type: object
+      required: [groupNo, eligible, days]
+      properties:
+        groupNo:
+          type: integer
+          minimum: 1
+        eligible:
+          type: boolean
+        reason:
+          type: string
+          description: >-
+            Why the group can not be changed: PICKUP_ORDER, CONSOLIDATED,
+            GROUP_STATE, NO_ASSIGNMENT, PACKAGE_STATE, SHARED_PACKAGE,
+            PROMISE_AT_RISK, NO_LATER_DAY or CHANGE_PENDING (an open set).
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryChangeDay'
+        change:
+          $ref: '#/components/schemas/DeliveryChange'
+    DeliveryChangeOptions:
+      type: object
+      required: [orderId, groups]
+      properties:
+        orderId:
+          type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryChangeGroup'
     Health:
       type: object
       required: [status]
