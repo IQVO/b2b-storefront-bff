@@ -461,7 +461,8 @@ paths:
       x-no-event-reason: "Stores the shopper's notice preference only; the decision is published later as ShopperNoticeDecided when an order notice is decided."
       summary: Publish the next version of the notification policy (whole document)
       description: >-
-        Whole-document PUT (ADR 0017): the body carries one row per family.
+        Whole-document PUT (ADR 0017): the body carries one row per family
+        (DISRUPTION_DELAY optional, ADR 0024).
         The next version number is derived (current + 1); every version is
         kept. Publishing version 1 is what wakes a family up — until then the
         posture is silence. No event is raised: v1 is analytics-free.
@@ -768,6 +769,15 @@ components:
           maxItems: 7
           items:
             $ref: '#/components/schemas/NotificationPolicyRow'
+        optionalRows:
+          type: array
+          description: >-
+            The optional families the document carries (DISRUPTION_DELAY). Absent
+            when it carries none, which means NOBODY for them. A client that
+            republishes the document sends these rows inside `rows` (ADR 0024).
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/OptionalNotificationPolicyRow'
         publishedAt:
           type: string
           format: date-time
@@ -783,18 +793,41 @@ components:
         notifier:
           type: string
           enum: [MARKETPLACE, SELLER, NOBODY]
+    OptionalNotificationPolicyRow:
+      type: object
+      description: The decision of one optional family (ADR 0024).
+      required: [family, notifier]
+      properties:
+        family:
+          type: string
+          enum: [DISRUPTION_DELAY]
+        notifier:
+          type: string
+          enum: [MARKETPLACE, SELLER, NOBODY]
+    NotificationPolicyInputRow:
+      type: object
+      description: The decision of one family, as published.
+      required: [family, notifier]
+      properties:
+        family:
+          type: string
+          enum: [DELAY_EXPECTED, ETA_WINDOW_ASSIGNED, DELIVERY_POINT_ADVISORY, GROUP_SHIPPED, GROUP_DELIVERED, GROUP_LOST, GROUP_RETURNED, DISRUPTION_DELAY]
+        notifier:
+          type: string
+          enum: [MARKETPLACE, SELLER, NOBODY]
     PutNotificationPolicyRequest:
       type: object
       description: >-
-        The whole document: one row per family, each family exactly once.
+        The whole document: one row per family, each family exactly once. Only
+        the DISRUPTION_DELAY row may be omitted, which means NOBODY (ADR 0024).
       required: [rows]
       properties:
         rows:
           type: array
           minItems: 7
-          maxItems: 7
+          maxItems: 8
           items:
-            $ref: '#/components/schemas/NotificationPolicyRow'
+            $ref: '#/components/schemas/NotificationPolicyInputRow'
     Problem:
       type: object
       description: RFC 9457 problem details. type is /problems/<slug>.
@@ -1386,7 +1419,7 @@ components:
       properties:
         kind:
           type: string
-          description: A notice family code of ADR 0017 (DELAY_EXPECTED, ETA_WINDOW_ASSIGNED, DELIVERY_POINT_ADVISORY, GROUP_SHIPPED, GROUP_DELIVERED, GROUP_LOST, GROUP_RETURNED) or UNRECOGNISED.
+          description: A notice family code of ADR 0017 (DELAY_EXPECTED, ETA_WINDOW_ASSIGNED, DELIVERY_POINT_ADVISORY, GROUP_SHIPPED, GROUP_DELIVERED, GROUP_LOST, GROUP_RETURNED, DISRUPTION_DELAY) or UNRECOGNISED.
         count:
           type: integer
           minimum: 1
