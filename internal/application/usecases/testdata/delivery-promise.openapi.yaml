@@ -279,6 +279,32 @@ paths:
           $ref: '#/components/responses/InternalError'
       description: Returns the promise with its terms, witness path, revisions and judgement. A promise is never
         deleted; terminal states stay readable.
+  /promises/{promiseId}/later-days:
+    get:
+      tags:
+      - Promises
+      operationId: listLaterDays
+      x-pagination-exempt: view
+      summary: List the later days a promise's delivery could move to
+      description: 'A read for customer-ordering''s delivery change (ADR 0037): it writes and reserves nothing. Each
+        day is a local date of the delivery station, after the promised one and at most 7 days after today, with a
+        delivery wave that has room; the window is that of the first such wave of the day. The room is advisory.
+        days is empty when the promise is not CONFIRMED, is CONSOLIDATED, has no delivery wave (carrier hand-off or
+        NOMINAL), or was quoted to a pickup point (offers quoted before this route existed do not record that, so
+        the caller must exclude pickup orders itself).'
+      parameters:
+      - $ref: '#/components/parameters/PromiseId'
+      responses:
+        '200':
+          description: The later days, in date order. Possibly none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LaterDays'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /promise-books:
     get:
       tags:
@@ -686,6 +712,45 @@ components:
         enum:
         - 'true'
   schemas:
+    LaterDays:
+      type: object
+      description: The later days a delivery could move to (ADR 0037).
+      required:
+      - days
+      properties:
+        days:
+          type: array
+          description: In date order; empty when the promise cannot be moved.
+          items:
+            $ref: '#/components/schemas/LaterDay'
+    LaterDay:
+      type: object
+      description: One later local day of the delivery station and the window of its wave.
+      required:
+      - deliveryDay
+      - windowStart
+      - windowEnd
+      - timeZone
+      properties:
+        deliveryDay:
+          type: string
+          format: date
+          description: The local date in timeZone.
+          example: '2026-10-24'
+        windowStart:
+          type: string
+          format: date-time
+          description: Start of the delivery window (UTC).
+          example: '2026-10-24T14:00:00Z'
+        windowEnd:
+          type: string
+          format: date-time
+          description: End of the delivery window (UTC).
+          example: '2026-10-24T18:00:00Z'
+        timeZone:
+          type: string
+          description: IANA time zone of the delivery station.
+          example: America/Chicago
     Problem:
       type: object
       description: RFC 9457 problem details.
