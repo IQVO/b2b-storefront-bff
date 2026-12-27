@@ -1318,7 +1318,8 @@ components:
           description: 'Present while AT_RISK. One of NODE_UNSOURCEABLE, PACKAGE_EXCEPTION, INDUCTION_DEFERRED, DEPARTURE_CANCELLED,
             WAVE_CANCELLED, BOOKING_FAILED, BOOKING_MOVED, PREDICTED_LATE (a departure of the witness path is past its expected
             arrival with no arrival seen) or HOLD_LAPSED (the order was placed after the hold lapsed; the promise holds no capacity
-            until it is revised, ADR 0033). A PREDICTED_LATE promise whose late load arrives is CONFIRMED again by the next
+            until it is revised, ADR 0033) or DISRUPTION (a declared disruption makes the path miss its window; held, and cleared
+            when the window is reachable again, ADR 0038). A PREDICTED_LATE promise whose late load arrives is CONFIRMED again by the next
             late-risk sweep (PromiseRiskCleared, ADR 0034), unless it was already found unkeepable.'
     PromisePage:
       type: object
@@ -1482,6 +1483,13 @@ components:
           maximum: 2880
           description: Cap of a segment's buffer in minutes; 0 switches the buffer off and keeps the confidence
             (ADR 0020). Default 720 only when the field is omitted.
+        disruptions:
+          type: string
+          enum:
+          - 'off'
+          - apply
+          description: Whether declared disruptions delay quotes and flag promises (ADR 0038). Default off when omitted;
+            a publish is a whole document, so omitting it switches them off.
         orderDeadlines:
           type: array
           maxItems: 200
@@ -1583,6 +1591,11 @@ components:
           maximum: 2880
           description: Cap of a segment's buffer in minutes; 0 switches the buffer off and keeps the confidence
             (ADR 0020).
+        disruptions:
+          type: string
+          enum:
+          - apply
+          description: Present only when declared disruptions apply (ADR 0038); absent means off.
         orderDeadlines:
           type: array
           items:
